@@ -1,0 +1,9 @@
+{
+  "customer_name": "Jane Doe",
+  "email": "jane.doe@example.com",
+  "query": "My order #12345 arrived damaged. I need a replacement ASAP.",
+  "priority": "high",
+  "ticket_id": "TCK-2025-0001"
+}
+
+

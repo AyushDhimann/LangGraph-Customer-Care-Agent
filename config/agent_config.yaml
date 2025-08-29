@@ -1,0 +1,124 @@
+name: "Langie Customer Support Agent"
+model: "gemini-2.5-flash-lite"
+
+input_schema:
+  customer_name: str
+  email: str
+  query: str
+  priority:
+    - low
+    - medium
+    - high
+    - urgent
+  ticket_id: str
+
+stages:
+  INTAKE:
+    mode: deterministic
+    abilities:
+      - name: accept_payload
+        server: COMMON
+        prompt: "Capture the payload as initial state; validate required fields; do not modify values; log any missing fields."
+
+  UNDERSTAND:
+    mode: deterministic
+    abilities:
+      - name: parse_request_text
+        server: COMMON
+        prompt: "Parse the user's query into structured intent, issue type, product, and any account hints."
+      - name: extract_entities
+        server: ATLAS
+        prompt: "Extract entities like product, account_id, order_id, and relevant dates from the text."
+
+  PREPARE:
+    mode: deterministic
+    abilities:
+      - name: normalize_fields
+        server: COMMON
+        prompt: "Normalize dates, codes, priorities, and unify casing for keys."
+      - name: enrich_records
+        server: ATLAS
+        prompt: "Add SLA and prior tickets for the account if available; if not available, synthesize plausible metadata for demo purposes."
+      - name: add_flags_calculations
+        server: COMMON
+        prompt: "Compute priority or SLA risk flags and any notable indicators."
+
+  ASK:
+    mode: deterministic
+    abilities:
+      - name: clarify_question
+        server: ATLAS
+        prompt: "If information is missing, draft one concise clarification question for the customer."
+
+  WAIT:
+    mode: deterministic
+    abilities:
+      - name: extract_answer
+        server: ATLAS
+        prompt: "From the latest user reply (if any), extract the answer concisely. If none exists, return null."
+      - name: store_answer
+        server: COMMON
+        prompt: "Store the extracted answer (if any) into state.answers as a string."
+
+  RETRIEVE:
+    mode: deterministic
+    abilities:
+      - name: knowledge_base_search
+        server: ATLAS
+        prompt: "Search the knowledge base based on intent and entities; return top 3 results with title and summary."
+      - name: store_data
+        server: COMMON
+        prompt: "Attach retrieved info to state.kb_results as a list of objects."
+
+  DECIDE:
+    mode: non_deterministic
+    abilities:
+      - name: solution_evaluation
+        server: COMMON
+        prompt: "Propose candidate solutions based on retrievals and score each 1-100 with rationale."
+      - name: escalation_decision
+        server: ATLAS
+        prompt: "If best score < 90, decide to escalate to a human agent and suggest assignee/queue; otherwise proceed without escalation."
+      - name: update_payload
+        server: COMMON
+        prompt: "Record decision outcomes (chosen_solution, score, escalation) into state.decisions."
+
+  UPDATE:
+    mode: deterministic
+    abilities:
+      - name: update_ticket
+        server: ATLAS
+        prompt: "Modify ticket status/fields as per decision outcomes and context."
+      - name: close_ticket
+        server: ATLAS
+        prompt: "If resolved, mark ticket closed; otherwise leave open and record next steps."
+
+  CREATE:
+    mode: deterministic
+    abilities:
+      - name: response_generation
+        server: COMMON
+        prompt: "Draft a clear, empathetic customer reply referencing findings and next steps."
+
+  DO:
+    mode: deterministic
+    abilities:
+      - name: execute_api_calls
+        server: ATLAS
+        prompt: "Execute required CRM/order system actions and summarize what was done."
+      - name: trigger_notifications
+        server: ATLAS
+        prompt: "Notify the customer regarding resolution or next steps and record the notification details."
+
+  COMPLETE:
+    mode: deterministic
+    abilities:
+      - name: output_payload
+        server: COMMON
+        prompt: "Output the final structured payload with all state fields."
+
+routes:
+  COMMON: common
+  ATLAS: atlas
+
+
