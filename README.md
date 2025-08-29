@@ -6,6 +6,10 @@ Langie is a stage-based customer support agent built with LangGraph and Google's
 - Non-deterministic stages: orchestrate abilities at runtime (DECIDE)
 - MCP routing: Common (no external systems) vs Atlas (external data/systems)
 
+# In Depth Documentation
+
+[Documentation link here](https://deepwiki.com/AyushDhimann/LangGraph-Customer-Care-Agent)
+
 ## Quick Start
 
 1) Create and activate a virtual environment
